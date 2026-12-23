@@ -30,7 +30,7 @@ jobs:
     steps:
       # 最新のバージョンを調べるため、すべてのタグを取得する
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
