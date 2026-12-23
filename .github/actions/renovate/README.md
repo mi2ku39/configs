@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - uses: owner/repo/.github/actions/renovate@v1
+      - uses: owner/repo/.github/actions/renovate@v2
         with:
           renovate-token: ${{ secrets.GH_PAT_FOR_RENOVATE }}
           renovate-config-file: renovate.global.json
@@ -29,7 +29,7 @@ jobs:
 Use `using-local-renovate` when the target repository manages Renovate as a package dependency.
 
 ```yaml
-- uses: owner/repo/.github/actions/renovate@v1
+- uses: owner/repo/.github/actions/renovate@v2
   with:
     using-local-renovate: "true"
     renovate-token: ${{ secrets.GH_PAT_FOR_RENOVATE }}
@@ -41,7 +41,7 @@ When enabled, the action sets up pnpm, enables the pnpm cache through `actions/s
 If a workspace package other than the root depends on Renovate, set `filter` to that package. Only its dependencies are installed, and Renovate runs from it.
 
 ```yaml
-- uses: owner/repo/.github/actions/renovate@v1
+- uses: owner/repo/.github/actions/renovate@v2
   with:
     using-local-renovate: "true"
     filter: "@scope/renovate"
