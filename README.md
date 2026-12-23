@@ -43,3 +43,10 @@ renovate config, GitHub Actionsがまとめられています。
 
 ### renovate
 
+### release
+Actions の `Release` を main で手動実行し、`patch` / `minor` / `major` を選ぶと、次のタグと GitHub Release を作ります。初回は `v1.0.0` になります。
+
+利用側は、次のどちらかで参照します。
+
+- `@v1`: 同じメジャーバージョンの最新のリリースがすぐに反映されます。
+- `@v1.0.0`: バージョンを固定し、Renovate の PR で更新します。
