@@ -5,11 +5,15 @@ inputs:
   node-version:
     description: Define Node.js version
     required: false
-    default: "24"
+    default: "^24.22.3"
   using-local-renovate:
     description: if true, using package.json renovate
     required: false
     default: "false"
+  filter:
+    description: "pnpm --filter selector of the package that depends on Renovate. Only used when using-local-renovate is true (Default: workspace root)"
+    required: false
+    default: ""
   renovate-config-file:
     description: "Set renovate.global.json path (Default: .github/renovate.global.json)"
     required: false
@@ -62,21 +66,30 @@ runs:
       uses: actions/cache@v5
       with:
         path: ${{ steps.npm-cache-dir.outputs.dir }}
-        key: ${{ runner.os }}-node-${{ inputs.node-version }}-npx-renovate-v43
+        key: ${{ runner.os }}-node-${{ inputs.node-version }}-npx-renovate-v45
         restore-keys: |
           ${{ runner.os }}-node-${{ inputs.node-version }}-npx-renovate-
 
     - name: Install pnpm dependencies
       if: ${{ inputs.using-local-renovate == 'true' }}
       shell: bash
-      run: pnpm install --frozen-lockfile
+      env:
+        FILTER: ${{ inputs.filter }}
+      run: pnpm install --frozen-lockfile ${FILTER:+--filter "$FILTER"}
 
     - name: Run npm renovate
       if: ${{ inputs.using-local-renovate == 'true' }}
       shell: bash
-      run: pnpm exec renovate
+      # With --filter, pnpm runs the command in the package directory, so a relative config path is resolved first.
+      run: |
+        case "$CONFIG_FILE" in
+          /*) export RENOVATE_CONFIG_FILE="$CONFIG_FILE" ;;
+          *) export RENOVATE_CONFIG_FILE="$GITHUB_WORKSPACE/$CONFIG_FILE" ;;
+        esac
+        pnpm ${FILTER:+--filter "$FILTER"} exec renovate
       env:
-        RENOVATE_CONFIG_FILE: ${{ inputs.renovate-config-file }}
+        CONFIG_FILE: ${{ inputs.renovate-config-file }}
+        FILTER: ${{ inputs.filter }}
         RENOVATE_TOKEN: ${{ inputs.renovate-token }}
         RENOVATE_HOST_RULES: '[{"hostType":"npm","matchHost":"https://npm.pkg.github.com/","token":"${{ inputs.renovate-token }}"}]'
         RENOVATE_DRY_RUN: ${{ inputs.dry-run }}
@@ -85,7 +98,7 @@ runs:
     - name: Execute npx renovate
       if: ${{ inputs.using-local-renovate == 'false' }}
       shell: bash
-      run: npx -y renovate@^43
+      run: npx -y renovate@^45
       env:
         RENOVATE_CONFIG_FILE: ${{ inputs.renovate-config-file }}
         RENOVATE_TOKEN: ${{ inputs.renovate-token }}
