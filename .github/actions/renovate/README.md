@@ -1,6 +1,6 @@
 # Renovate
 
-Runs Renovate with the repository's shared global config. By default, the action executes `npx -y renovate@^43`. If `using-local-renovate` is set to `true`, it installs pnpm dependencies and runs `pnpm exec renovate` instead.
+Runs Renovate with the repository's shared global config. By default, the action executes `npx -y renovate@^45`. If `using-local-renovate` is set to `true`, it installs pnpm dependencies and runs `pnpm exec renovate` instead.
 
 ## Usage
 
@@ -38,12 +38,23 @@ Use `using-local-renovate` when the target repository manages Renovate as a pack
 
 When enabled, the action sets up pnpm, enables the pnpm cache through `actions/setup-node` (unless `cache` is `false`), runs `pnpm install --frozen-lockfile`, and then runs `pnpm exec renovate`.
 
+If a workspace package other than the root depends on Renovate, set `filter` to that package. Only its dependencies are installed, and Renovate runs from it.
+
+```yaml
+- uses: owner/repo/.github/actions/renovate@v1
+  with:
+    using-local-renovate: "true"
+    filter: "@scope/renovate"
+    renovate-token: ${{ secrets.GH_PAT_FOR_RENOVATE }}
+```
+
 ## Inputs
 
 | Name | Default | Description |
 | --- | --- | --- |
-| `node-version` | `24` | Node.js version used to run Renovate. |
+| `node-version` | `^24.22.3` | Node.js version used to run Renovate. |
 | `using-local-renovate` | `false` | Whether to install dependencies and run `pnpm exec renovate` from the repository. |
+| `filter` | (empty) | pnpm `--filter` selector of the package that depends on Renovate. Only used when `using-local-renovate` is `true`. |
 | `renovate-config-file` | `.github/renovate.global.json` | Path passed to `RENOVATE_CONFIG_FILE`. |
 | `renovate-token` | Required | GitHub token passed to `RENOVATE_TOKEN` and used for GitHub Packages npm host rules. |
 | `dry-run` | `false` | Value passed to `RENOVATE_DRY_RUN`. |

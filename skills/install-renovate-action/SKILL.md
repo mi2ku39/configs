@@ -6,7 +6,7 @@ description: Install or update the shared Renovate GitHub Action from mi2ku39/co
 # Install Renovate Action
 
 Use this skill to modify a target repository so Renovate runs through
-`mi2ku39/configs/.github/actions/renovate@main`.
+`mi2ku39/configs/.github/actions/renovate@v1`.
 
 The skill installs:
 
@@ -33,7 +33,7 @@ name, repository slug, or Renovate policy cannot be inferred safely.
    - Mention the expected secret name in the final response.
 
 3. Create or update `.github/workflows/renovate.yaml`.
-   - Use `mi2ku39/configs/.github/actions/renovate@main`.
+   - Use `mi2ku39/configs/.github/actions/renovate@v1`.
    - Preserve intentional existing triggers or schedules when updating an existing
      workflow.
    - Use `.github/renovate.global.json` as the config file unless the user asks
@@ -75,7 +75,7 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Execute Renovate
-        uses: mi2ku39/configs/.github/actions/renovate@main
+        uses: mi2ku39/configs/.github/actions/renovate@v1
         with:
           renovate-token: ${{ secrets.GH_PAT_FOR_RENOVATE }}
           renovate-config-file: .github/renovate.global.json
@@ -86,6 +86,9 @@ If the repository manages Renovate as a local pnpm dependency, add:
 ```yaml
           using-local-renovate: "true"
 ```
+
+If a workspace package other than the root depends on Renovate, also set `filter`
+to that package's name.
 
 Use `dry-run: "true"` only when the user explicitly asks for dry-run behavior.
 
@@ -129,6 +132,8 @@ When an existing `renovate.json` exists:
   `github>mi2ku39/configs:renovate`.
 - Preserve repo-specific disabled packages, custom grouping, or scheduling that
   looks intentional.
+- Keep an existing `branchPrefix`. The shared config defaults to `test-renovate/`,
+  and a `branchPrefix` in the repository's own config overrides it.
 - Prefer root `renovate.json` unless the target repository already standardizes on
   `.github/renovate.json`.
 
