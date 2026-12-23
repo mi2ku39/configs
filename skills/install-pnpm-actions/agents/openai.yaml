@@ -1,0 +1,4 @@
+interface:
+  display_name: "Install pnpm Actions"
+  short_description: "Install shared pnpm setup and security actions."
+  default_prompt: "Install the shared setup-pnpm and dependency-security actions into this repository."
