@@ -1,0 +1,135 @@
+# yaml-language-server: $schema=https://www.schemastore.org/github-action.json
+name: Dependency security
+description: Fix, clean up, or compare vulnerable dependencies of a pnpm workspace
+
+inputs:
+  command:
+    description: "remediate (fix vulnerabilities), cleanup (remove overrides that are no longer needed), or audit-diff (find vulnerabilities added by a pull request)"
+    required: true
+  token:
+    description: "Token used to create the pull request. Required for remediate and cleanup. CI does not start on pull requests created with GITHUB_TOKEN"
+    required: false
+    default: ""
+  format-command:
+    description: "Command run after remediate or cleanup changed files, before the pull request is created"
+    required: false
+    default: ""
+  base-ref:
+    description: "audit-diff only. Commit to compare with. The checkout must contain it (fetch-depth: 2 for the default)"
+    required: false
+    default: "HEAD^1"
+  fail-level:
+    description: "audit-diff only. Lowest severity that fails the job: critical, high, moderate, low or info"
+    required: false
+    default: high
+
+outputs:
+  changed:
+    description: Whether remediate or cleanup changed files.
+    value: ${{ steps.run.outputs.changed }}
+  automerge:
+    description: Whether the change is eligible for auto-merge because only the lockfile changed.
+    value: ${{ steps.run.outputs.automerge }}
+  pull-request-number:
+    description: Number of the created or updated pull request.
+    value: ${{ steps.pr.outputs.pull-request-number }}
+
+runs:
+  using: composite
+  steps:
+    - name: Validate inputs
+      shell: bash
+      env:
+        COMMAND: ${{ inputs.command }}
+        HAS_TOKEN: ${{ inputs.token != '' }}
+      run: |
+        case "$COMMAND" in
+          audit-diff) ;;
+          remediate | cleanup)
+            if [ "$HAS_TOKEN" != "true" ]; then
+              echo "::error::$COMMAND には token が必要です"
+              exit 1
+            fi
+            ;;
+          *)
+            echo "::error::command には remediate、cleanup、audit-diff のいずれかを指定してください"
+            exit 1
+            ;;
+        esac
+
+    - name: Install action dependencies
+      shell: bash
+      run: cd "$GITHUB_ACTION_PATH" && pnpm install --ignore-workspace --frozen-lockfile --prefer-offline --prod --ignore-scripts
+
+    # pnpm audit に必要な lockfile と manifest だけを base から取り出す。
+    # 名前解決などの一時的な失敗で落ちないよう、base は fetch せず checkout 済みの履歴から読む。
+    - name: Extract base manifests
+      if: ${{ inputs.command == 'audit-diff' }}
+      shell: bash
+      env:
+        BASE_REF: ${{ inputs.base-ref }}
+        BASE_DIR: ${{ runner.temp }}/dependency-security-base
+      run: |
+        rm -rf "$BASE_DIR"
+        mkdir -p "$BASE_DIR"
+        base=$(git rev-parse --verify "$BASE_REF^{commit}")
+        git archive --format=tar "$base" -- pnpm-lock.yaml pnpm-workspace.yaml ':(glob)**/package.json' | tar -x -C "$BASE_DIR"
+
+    - name: Compare vulnerabilities
+      if: ${{ inputs.command == 'audit-diff' }}
+      shell: bash
+      env:
+        BASE_DIR: ${{ runner.temp }}/dependency-security-base
+        FAIL_LEVEL: ${{ inputs.fail-level }}
+      run: node "$GITHUB_ACTION_PATH/src/github/actions.ts" audit-diff --base "$BASE_DIR" --fail-level "$FAIL_LEVEL"
+
+    - name: Update dependencies
+      id: run
+      if: ${{ inputs.command != 'audit-diff' }}
+      shell: bash
+      env:
+        COMMAND: ${{ inputs.command }}
+        REPORT_FILE: ${{ runner.temp }}/dependency-security-report.md
+      run: node "$GITHUB_ACTION_PATH/src/github/actions.ts" "$COMMAND"
+
+    - name: Format
+      if: ${{ steps.run.outputs.changed == 'true' && inputs.format-command != '' }}
+      shell: bash
+      env:
+        FORMAT_COMMAND: ${{ inputs.format-command }}
+      run: bash -euo pipefail -c "$FORMAT_COMMAND"
+
+    # remediate は差分がない場合も実行し、修正済みになった既存の PR をブランチごと閉じる。
+    - name: Create pull request
+      id: pr
+      if: ${{ inputs.command == 'remediate' || steps.run.outputs.changed == 'true' }}
+      uses: peter-evans/create-pull-request@v8.1.4
+      with:
+        token: ${{ inputs.token }}
+        branch: dependency-security/${{ inputs.command }}
+        delete-branch: true
+        add-paths: |
+          pnpm-lock.yaml
+          pnpm-workspace.yaml
+          .dependency-security.json
+        commit-message: "${{ inputs.command == 'remediate' && 'fix(deps): 依存パッケージの脆弱性を修正' || 'chore(deps): 不要になった脆弱性対応の overrides を削除' }}"
+        title: "${{ inputs.command == 'remediate' && 'fix(deps): 依存パッケージの脆弱性を修正' || 'chore(deps): 不要になった脆弱性対応の overrides を削除' }}"
+        body-path: ${{ runner.temp }}/dependency-security-report.md
+        labels: |
+          dependencies
+          security
+        author: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+        committer: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+
+    # レビューが必要な PR は、前回の実行で有効にした auto-merge も解除する。
+    # cleanup は、override を外すと依存元が宣言した古い major に戻ることがあるため、auto-merge しない。
+    - name: Configure auto-merge
+      if: ${{ inputs.command == 'remediate' && (steps.pr.outputs.pull-request-operation == 'created' || steps.pr.outputs.pull-request-operation == 'updated') }}
+      uses: actions/github-script@v9.0.0
+      env:
+        AUTOMERGE: ${{ steps.run.outputs.automerge }}
+        PULL_NUMBER: ${{ steps.pr.outputs.pull-request-number }}
+        SCRIPT: ${{ github.action_path }}/src/github/autoMerge.cts
+      with:
+        github-token: ${{ inputs.token }}
+        script: await require(process.env.SCRIPT)({ github, context, core })
