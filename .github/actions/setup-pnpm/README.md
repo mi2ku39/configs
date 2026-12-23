@@ -31,6 +31,24 @@ Declare both versions in the root `package.json`.
 - pnpm: `devEngines.packageManager` or `packageManager`
 - Node.js: `devEngines.runtime` or `engines.node`
 
+With `onFail: download`, `devEngines.runtime` also records Node.js itself in `pnpm-lock.yaml`. Run `pnpm install` after adding or changing it and commit the lockfile, or `--frozen-lockfile` fails in CI.
+
+## Private packages on GitHub Packages
+
+This action does not configure registry authentication. If the repository needs it, create `~/.npmrc` first and pass the token through `env`.
+
+```yaml
+- name: Create ~/.npmrc
+  run: |
+    echo -e "//npm.pkg.github.com/:_authToken=\${TOKEN}\n@scope:registry=https://npm.pkg.github.com" > ~/.npmrc
+
+- uses: owner/repo/.github/actions/setup-pnpm@v2
+  env:
+    TOKEN: ${{ secrets.GH_PAT }}
+```
+
+`~/.npmrc` refers to the environment variable instead of containing the token, so pass the same `env` to later steps that run pnpm, including `dependency-security`.
+
 ## Inputs
 
 | Name | Default | Description |
