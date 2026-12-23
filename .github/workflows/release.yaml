@@ -1,0 +1,59 @@
+# yaml-language-server: $schema=https://www.schemastore.org/github-workflow.json
+name: Release
+
+# main の先頭に vX.Y.Z のタグと GitHub Release を作り、メジャーバージョンのタグ（v1 など）を同じコミットへ動かす。
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 上げるバージョンの種類（初回は選択にかかわらず v1.0.0）
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+        default: patch
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Create release
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # 最新のバージョンを調べるため、すべてのタグを取得する
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Create release
+        shell: bash
+        env:
+          BUMP: ${{ inputs.bump }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(git tag -l 'v*.*.*' --sort=-v:refname | sed -n 1p)
+          if [ -z "$latest" ]; then
+            major=1 minor=0 patch=0
+          else
+            IFS=. read -r major minor patch <<< "${latest#v}"
+            case "$BUMP" in
+              major) major=$((major + 1)) minor=0 patch=0 ;;
+              minor) minor=$((minor + 1)) patch=0 ;;
+              patch) patch=$((patch + 1)) ;;
+            esac
+          fi
+          version="v$major.$minor.$patch"
+
+          gh release create "$version" --target "$GITHUB_SHA" --title "$version" --generate-notes
+          git tag -f "v$major" "$GITHUB_SHA"
+          git push -f origin "refs/tags/v$major"
+          echo "$version をリリースし、v$major を更新しました。" >> "$GITHUB_STEP_SUMMARY"
