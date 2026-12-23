@@ -6,7 +6,7 @@ description: Install or update the shared Renovate GitHub Action from mi2ku39/co
 # Install Renovate Action
 
 Use this skill to modify a target repository so Renovate runs through
-`mi2ku39/configs/.github/actions/renovate@v1`.
+`mi2ku39/configs/.github/actions/renovate@v2`.
 
 The skill installs:
 
@@ -33,7 +33,7 @@ name, repository slug, or Renovate policy cannot be inferred safely.
    - Mention the expected secret name in the final response.
 
 3. Create or update `.github/workflows/renovate.yaml`.
-   - Use `mi2ku39/configs/.github/actions/renovate@v1`.
+   - Use `mi2ku39/configs/.github/actions/renovate@v2`.
    - Preserve intentional existing triggers or schedules when updating an existing
      workflow.
    - Use `.github/renovate.global.json` as the config file unless the user asks
@@ -75,7 +75,7 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Execute Renovate
-        uses: mi2ku39/configs/.github/actions/renovate@v1
+        uses: mi2ku39/configs/.github/actions/renovate@v2
         with:
           renovate-token: ${{ secrets.GH_PAT_FOR_RENOVATE }}
           renovate-config-file: .github/renovate.global.json

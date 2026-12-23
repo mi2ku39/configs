@@ -16,9 +16,9 @@ steps:
     with:
       persist-credentials: false
 
-  - uses: owner/repo/.github/actions/setup-pnpm@v1
+  - uses: owner/repo/.github/actions/setup-pnpm@v2
 
-  - uses: owner/repo/.github/actions/dependency-security@v1
+  - uses: owner/repo/.github/actions/dependency-security@v2
     with:
       command: remediate
       token: ${{ secrets.GH_PAT }}
@@ -41,9 +41,9 @@ steps:
     with:
       fetch-depth: 2
 
-  - uses: owner/repo/.github/actions/setup-pnpm@v1
+  - uses: owner/repo/.github/actions/setup-pnpm@v2
 
-  - uses: owner/repo/.github/actions/dependency-security@v1
+  - uses: owner/repo/.github/actions/dependency-security@v2
     with:
       command: audit-diff
 ```

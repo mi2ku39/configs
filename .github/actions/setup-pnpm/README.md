@@ -10,7 +10,7 @@ Check out the repository first.
 steps:
   - uses: actions/checkout@v7
 
-  - uses: owner/repo/.github/actions/setup-pnpm@v1
+  - uses: owner/repo/.github/actions/setup-pnpm@v2
     with:
       filter: "@scope/app"
 ```

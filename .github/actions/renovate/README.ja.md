@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - uses: owner/repo/.github/actions/renovate@v1
+      - uses: owner/repo/.github/actions/renovate@v2
         with:
           renovate-token: ${{ secrets.GH_PAT_FOR_RENOVATE }}
           renovate-config-file: renovate.global.json
@@ -29,7 +29,7 @@ jobs:
 対象リポジトリが Renovate をパッケージ依存関係として管理している場合は、`using-local-renovate` を使用します。
 
 ```yaml
-- uses: owner/repo/.github/actions/renovate@v1
+- uses: owner/repo/.github/actions/renovate@v2
   with:
     using-local-renovate: "true"
     renovate-token: ${{ secrets.GH_PAT_FOR_RENOVATE }}
@@ -41,7 +41,7 @@ jobs:
 ルート以外のワークスペースパッケージが Renovate に依存している場合は、`filter` でそのパッケージを指定します。そのパッケージの依存関係だけをインストールし、そこから Renovate を実行します。
 
 ```yaml
-- uses: owner/repo/.github/actions/renovate@v1
+- uses: owner/repo/.github/actions/renovate@v2
   with:
     using-local-renovate: "true"
     filter: "@scope/renovate"
