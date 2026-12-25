@@ -22,7 +22,7 @@
     "yaml": "2.9.1"
   },
   "devDependencies": {
-    "@mizchi/mutator": "0.5.10",
+    "@mizchi/mutator": "0.5.14",
     "@types/node": "26.6.12",
     "@types/semver": "7.8.0",
     "@vitest/coverage-v8": "5.1.2",
